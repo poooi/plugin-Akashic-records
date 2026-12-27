@@ -88,7 +88,10 @@ class APIResolver {
   }
 
   initializeLogs() {
-    dataCoManager.initializeData(this.nickNameId).then((data) => {
+    const nickNameId = this.nickNameId
+    dataCoManager.initializeData(nickNameId).then((data) => {
+      // the user changed while the logs were loading
+      if (nickNameId !== this.nickNameId) return
       for (const type of Object.keys(data)) {
         this.store.dispatch(initializeLogs(data[type], type as DataType))
       }
@@ -97,8 +100,10 @@ class APIResolver {
   }
 
   updateUser(forceUpdateLogs = false) {
-    if ((this.getNickNameId() && this.nickNameId !== this.getNickNameId()) || forceUpdateLogs) {
-      this.nickNameId = this.getNickNameId()
+    // the id is unknown until the game has loaded, keep the last user's until then
+    const nickNameId = this.getNickNameId() || this.nickNameId
+    if (this.nickNameId !== nickNameId || forceUpdateLogs) {
+      this.nickNameId = nickNameId
       config.set('plugin.Akashic.nickNameId', this.nickNameId)
       dataCoManager.setNickNameId(this.nickNameId)
       this.initializeLogs()
@@ -159,7 +164,7 @@ class APIResolver {
     return window.getStore('info.basic.api_level').toString()
   }
 
-  getNickNameId = (): string => {
+  getNickNameId = (): string | undefined => {
     return window.getStore('info.basic.api_nickname_id')
   }
 
